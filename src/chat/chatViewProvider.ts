@@ -762,8 +762,10 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
       <textarea id="question" rows="3" placeholder="Ask about your code (Enter to send, Shift+Enter for a new line)"></textarea>
     </div>
     <div class="actions">
-      <select id="model" aria-label="Model" title="Model for this chat" hidden></select>
-      <select id="effort" aria-label="Effort" title="Reasoning effort for this chat" hidden></select>
+      <button type="button" id="model" class="choice-button" popovertarget="model-options" aria-haspopup="listbox" title="Model for this chat" hidden></button>
+      <div id="model-options" class="choice-options" popover role="listbox" aria-label="Model"></div>
+      <button type="button" id="effort" class="choice-button" popovertarget="effort-options" aria-haspopup="listbox" title="Reasoning effort for this chat" hidden></button>
+      <div id="effort-options" class="choice-options" popover role="listbox" aria-label="Reasoning effort"></div>
       <select id="permissions" aria-label="Agent permissions" title="How Agent mode handles actions the provider asks about" hidden>
         <option value="default">Default Permissions</option>
         <option value="bypass">Bypass Approvals</option>

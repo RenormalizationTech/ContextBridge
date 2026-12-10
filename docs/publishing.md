@@ -23,7 +23,7 @@ The extension identity is `<publisher>.contextbridge-chat`. Changing the publish
 npm run test:boundary          # real providers; uses existing accounts
 npm run package               # typecheck, tests, build, VSIX
 npx --no-install vsce ls --tree
-code --install-extension dist/contextbridge-0.4.0.vsix --force
+code --install-extension dist/contextbridge-0.4.1.vsix --force
 ```
 
 Run **Developer: Reload Window** and verify current-file context, streaming, cancellation, history, approvals, and change review. Inspect the VSIX for the correct publisher, version, bundled code, README, changelog, license and assets. Keep provider credentials and personal source files out of listing assets.
@@ -70,4 +70,4 @@ Version 0.3.6 stops the chat pickers from writing user settings. Provider, mode,
 
 ## Antigravity CLI (0.4.0)
 
-The owner manually tested the new Antigravity provider in VS Code. On November 19, 2026, typecheck, all 75 tests, the build and packaging passed. All ten live Ask checks across Claude Code, both Codex transports, GitHub Copilot and Antigravity finished with workspace files and `.git` unchanged. The VSIX was inspected and installed as `renormalizationtech.contextbridge-chat@0.4.0` in an isolated VS Code profile. The upload package is `dist/contextbridge-0.4.0.vsix` and its SHA-256 is `070898c3bef1328a679442a9b976d9a8332fc58395db7f5bcbbee5a2565aa88a`. The Marketplace upload is pending.
+The owner manually tested the new Antigravity provider in VS Code. On November 19, 2026, typecheck, all 75 tests, the build and packaging passed. All ten live Ask checks across Claude Code, both Codex transports, GitHub Copilot and Antigravity finished with workspace files and `.git` unchanged. The VSIX was inspected and installed as `renormalizationtech.contextbridge-chat@0.4.0` in an isolated VS Code profile. The upload package was `dist/contextbridge-0.4.0.vsix` and its SHA-256 is `070898c3bef1328a679442a9b976d9a8332fc58395db7f5bcbbee5a2565aa88a`. Version 0.4.0 was published to the Visual Studio Marketplace on November 19, 2026.

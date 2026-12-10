@@ -19,8 +19,8 @@ import { renderMarkdown } from './markdown.ts';
   const mode = document.getElementById('mode');
   const agentBanner = document.getElementById('agent-banner');
   const permissions = document.getElementById('permissions');
-  const model = document.getElementById('model');
-  const effort = document.getElementById('effort');
+  const model = createChoicePicker('model', (model) => vscode.postMessage({ type: 'selectModel', model }));
+  const effort = createChoicePicker('effort', (effort) => vscode.postMessage({ type: 'selectEffort', effort }));
   // Must match OTHER_MODEL in messages.ts.
   const OTHER_MODEL = '__other__';
   const permissionCards = new Map();
@@ -221,32 +221,115 @@ import { renderMarkdown } from './markdown.ts';
       : 'Ask about your code (Enter to send, Shift+Enter for a new line)';
   }
 
+  // Keep these lists in the webview so the browser's native select popup doesn't position them
+  // using screen coordinates on macOS.
+  function createChoicePicker(id, select) {
+    const trigger = document.getElementById(id);
+    const list = document.getElementById(`${id}-options`);
+    let rendered;
+    let search = '';
+    let lastKeyTime = -Infinity;
+
+    list.addEventListener('beforetoggle', () => {
+      search = '';
+      lastKeyTime = -Infinity;
+    });
+
+    trigger.addEventListener('keydown', (event) => {
+      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+      event.preventDefault();
+      list.showPopover();
+    });
+
+    list.addEventListener('keydown', (event) => {
+      const options = Array.from(list.children);
+      const index = options.indexOf(document.activeElement);
+      let next;
+      switch (event.key) {
+        // Let Tab move focus normally before closing the list.
+        case 'Tab':
+          setTimeout(() => list.hidePopover(), 0);
+          return;
+        case 'ArrowDown': next = options[Math.min(index + 1, options.length - 1)]; break;
+        case 'ArrowUp': next = options[Math.max(index - 1, 0)]; break;
+        case 'Home': next = options[0]; break;
+        case 'End': next = options.at(-1); break;
+        default: {
+          if (event.key.length !== 1 || event.key === ' ' || event.altKey || event.ctrlKey || event.metaKey) return;
+          const character = event.key.toLowerCase();
+          const continuing = event.timeStamp - lastKeyTime < 600 && search !== character;
+          search = continuing ? search + character : character;
+          lastKeyTime = event.timeStamp;
+          const start = continuing ? index : index + 1;
+          const ordered = options.slice(start).concat(options.slice(0, start));
+          next = ordered.find((option) => option.textContent.toLowerCase().startsWith(search));
+          break;
+        }
+      }
+      event.preventDefault();
+      next?.focus();
+    });
+
+    return (choices, value = '', disabled = false) => {
+      const state = JSON.stringify([choices, value, disabled]);
+      // Unrelated chat state updates must leave a focused option alone.
+      if (state === rendered) return;
+      rendered = state;
+      list.hidePopover();
+      trigger.hidden = !choices;
+      if (!choices) return;
+
+      const selected = choices.find((choice) => choice.value === value);
+      const label = selected?.label ?? choices[0].label;
+      trigger.disabled = disabled;
+      trigger.textContent = label;
+      trigger.setAttribute('aria-label', `${list.getAttribute('aria-label')}: ${label}`);
+      list.replaceChildren(...choices.map((choice) => {
+        const option = element('button', '', choice.label);
+        option.type = 'button';
+        option.tabIndex = -1;
+        option.setAttribute('role', 'option');
+        option.setAttribute('aria-selected', String(choice === selected));
+        option.autofocus = choice === (selected ?? choices[0]);
+        option.addEventListener('click', () => {
+          list.hidePopover();
+          trigger.focus({ preventScroll: true });
+          if (choice.value !== value) select(choice.value);
+        });
+        return option;
+      }));
+    };
+  }
+
   // Model and effort pickers, filled from the list the provider's CLI reports. Hidden for
   // providers without a model choice, and until the list has loaded.
   // "Default" shows what it currently means, from the CLI and the user's own CLI config.
   function renderModels(catalog, selectedModel, selectedEffort, defaultEffort) {
-    model.hidden = effort.hidden = !catalog;
-    if (!catalog) return;
-    const models = [new Option(catalog.defaultModel ? `Default (${catalog.defaultModel.label})` : 'Default model', '')];
-    for (const option of catalog.models) models.push(new Option(option.label, option.id));
+    if (!catalog) {
+      model();
+      effort();
+      return;
+    }
+    const choices = [{ label: catalog.defaultModel ? `Default (${catalog.defaultModel.label})` : 'Default model', value: '' }];
+    for (const option of catalog.models) choices.push({ label: option.label, value: option.id });
     // A typed-in model, or one the CLI no longer lists.
-    if (selectedModel && !catalog.models.some((option) => option.id === selectedModel)) models.push(new Option(selectedModel, selectedModel));
-    models.push(new Option('Other…', OTHER_MODEL));
-    model.replaceChildren(...models);
-    model.value = selectedModel || '';
+    if (selectedModel && !catalog.models.some((option) => option.id === selectedModel)) choices.push({ label: selectedModel, value: selectedModel });
+    choices.push({ label: 'Other…', value: OTHER_MODEL });
+    model(choices, selectedModel);
 
     const chosen = catalog.models.find((option) => option.id === selectedModel);
     const levels = selectedModel
       ? (chosen?.effortsUnknown ? catalog.efforts : chosen?.efforts ?? catalog.efforts)
       : catalog.defaultModel?.efforts ?? catalog.efforts;
     const noLevels = levels.length === 0 && !selectedEffort;
-    const efforts = [new Option(noLevels ? (!selectedModel && catalog.defaultEffortsUnknown ? 'Default effort' : 'No effort levels') : defaultEffort ? `Default effort (${defaultEffort})` : 'Default effort', '')];
-    for (const level of levels) efforts.push(new Option(`Effort: ${level}`, level));
-    if (selectedEffort && !levels.includes(selectedEffort)) efforts.push(new Option(`Effort: ${selectedEffort}`, selectedEffort));
-    effort.replaceChildren(...efforts);
-    effort.value = selectedEffort || '';
+    const defaultLabel = noLevels && (selectedModel || !catalog.defaultEffortsUnknown)
+      ? 'No effort levels'
+      : defaultEffort && !noLevels ? `Default effort (${defaultEffort})` : 'Default effort';
+    const efforts = [{ label: defaultLabel, value: '' }];
+    for (const level of levels) efforts.push({ label: `Effort: ${level}`, value: level });
+    if (selectedEffort && !levels.includes(selectedEffort)) efforts.push({ label: `Effort: ${selectedEffort}`, value: selectedEffort });
     // Models without effort levels (e.g. older ones) keep the picker visible but disabled.
-    effort.disabled = noLevels;
+    effort(efforts, selectedEffort, noLevels);
   }
 
   function addPermissionCard(message) {
@@ -449,11 +532,15 @@ import { renderMarkdown } from './markdown.ts';
   document.getElementById('add-files').addEventListener('click', () => vscode.postMessage({ type: 'pickFiles' }));
   provider.addEventListener('change', () => vscode.postMessage({ type: 'selectProvider', id: provider.value }));
   mode.addEventListener('change', () => vscode.postMessage({ type: 'selectMode', mode: mode.value }));
-  model.addEventListener('change', () => vscode.postMessage({ type: 'selectModel', model: model.value }));
-  effort.addEventListener('change', () => vscode.postMessage({ type: 'selectEffort', effort: effort.value }));
   permissions.addEventListener('change', () => vscode.postMessage({ type: 'selectPermissionLevel', level: permissions.value }));
 
+  function closeChoicePicker() {
+    document.querySelector('.choice-options:popover-open')?.hidePopover();
+  }
+  window.addEventListener('blur', closeChoicePicker);
+
   function clearConversation() {
+    closeChoicePicker();
     if (turn) clearInterval(turn.timer);
     turn = null;
     permissionCards.clear();

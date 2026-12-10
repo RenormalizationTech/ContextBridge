@@ -46,21 +46,11 @@ select {
   flex: 0 0 auto;
 }
 
-#permissions,
-#model,
-#effort {
+#permissions {
   flex: 0 1 auto;
   min-width: 0;
   max-width: 60%;
   font-size: 0.9em;
-}
-
-/* Sized to their labels (e.g. "Default effort (medium)"); in a narrow side bar the row wraps
-   instead of cutting the text off. */
-#model,
-#effort {
-  flex: 0 0 auto;
-  max-width: 100%;
 }
 
 #permissions.bypass {
@@ -500,6 +490,85 @@ button:disabled {
 button.secondary {
   color: var(--vscode-button-secondaryForeground);
   background: var(--vscode-button-secondaryBackground);
+}
+
+.choice-button {
+  max-width: 100%;
+  padding: 2px 6px;
+  border: 1px solid var(--vscode-dropdown-border, transparent);
+  color: var(--vscode-dropdown-foreground);
+  background: var(--vscode-dropdown-background);
+  font-size: 0.9em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.choice-button::after {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin: 0 2px 2px 7px;
+  border: solid currentColor;
+  border-width: 0 1px 1px 0;
+  transform: rotate(45deg);
+}
+
+.choice-button:hover {
+  background: var(--vscode-list-hoverBackground, var(--vscode-dropdown-background));
+}
+
+#model { anchor-name: --model-button; }
+#model-options { position-anchor: --model-button; }
+#effort { anchor-name: --effort-button; }
+#effort-options { position-anchor: --effort-button; }
+
+.choice-options {
+  position: fixed;
+  inset: auto;
+  position-area: top span-all;
+  align-self: end;
+  justify-self: anchor-center;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100% - 16px);
+  max-height: min(16rem, calc(100% - 4px));
+  margin: 0 8px 4px;
+  padding: 3px;
+  overflow: auto;
+  border: 1px solid var(--vscode-dropdown-border, var(--vscode-panel-border));
+  border-radius: 3px;
+  background: var(--vscode-dropdown-listBackground, var(--vscode-dropdown-background));
+  box-shadow: 0 2px 8px var(--vscode-widget-shadow);
+}
+
+.choice-options button {
+  display: block;
+  width: 100%;
+  padding: 4px 8px;
+  color: var(--vscode-dropdown-foreground);
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.choice-options [aria-selected="true"] {
+  color: var(--vscode-list-inactiveSelectionForeground, var(--vscode-dropdown-foreground));
+  background: var(--vscode-list-inactiveSelectionBackground);
+}
+
+.choice-options button:hover,
+.choice-options button:focus-visible {
+  color: var(--vscode-list-hoverForeground, var(--vscode-dropdown-foreground));
+  background: var(--vscode-list-hoverBackground);
+}
+
+.choice-button:focus-visible,
+.choice-options button:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: -1px;
 }
 
 /* Rendered answers */

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1
+
+- Fix the Model and Effort dropdowns jumping away from their controls in extended VS Code windows on macOS.
+
 ## 0.4.0 — 2026-11-19
 
 - Add Google Antigravity CLI (`agy`) through ACP, with streamed answers, model and effort selection, and cancellation.

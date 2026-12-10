@@ -2,7 +2,7 @@
   "name": "contextbridge-chat",
   "displayName": "ContextBridge Chat",
   "description": "Copilot-style chat for Claude Code, Codex, GitHub Copilot CLI and Antigravity: attach context, ask questions and review changes.",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "publisher": "renormalizationtech",
   "license": "Apache-2.0",
   "icon": "media/logo.png",
